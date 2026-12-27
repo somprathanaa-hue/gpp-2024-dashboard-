@@ -279,7 +279,7 @@
   const I18N = {
     th: {
       appTitle: "ผลิตภัณฑ์ภาคและจังหวัด พ.ศ.2567 (Gross Regional and Provincial Product 2024)",
-      appSubtitle: "แหล่งข้อมูล: ผลิตภัณฑ์มวลรวมจังหวัดและภาคของประเทศไทย (พ.ศ. 2538-2567p) (ฉบับ มิถุนายน 2569) สำนักงานสภาพัฒนาการเศรษฐกิจและสังคมแห่งชาติ",
+      appSubtitle: "แหล่งข้อมูล: ผลิตภัณฑ์ภาคและจังหวัด พ.ศ. 2567 (ฉบับ มิถุนายน 2569) สำนักงานสภาพัฒนาการเศรษฐกิจและสังคมแห่งชาติ",
       noticeTitle: "ข้อชี้แจงการจัดทำผลิตภัณฑ์ภาคและจังหวัด พ.ศ. 2567",
       noticeSummary: "ปรับปรุงข้อมูลย้อนหลังถึงปี พ.ศ. 2563, เครื่องชี้วัดรายจังหวัด 7 กลุ่มสาขา, หลักการวัดมูลค่าเพิ่มแท้จริง vs ราคาประจำปี และความหมายปี r / p",
       btnNoticeExpand: "ขยายรายละเอียด",
@@ -471,7 +471,7 @@
     },
     en: {
       appTitle: "Gross Regional and Provincial Product 2024",
-      appSubtitle: "Source: Gross Regional and Provincial Product of Thailand (1995-2024p) (June 2026 Edition), Office of the National Economic and Social Development Council (NESDC)",
+      appSubtitle: "Source: Gross Regional and Provincial Product 2024 (June 2026 Edition), Office of the National Economic and Social Development Council (NESDC)",
       noticeTitle: "Revisions to the Gross Regional and Provincial Product 2024",
       noticeSummary: "GRP & GPP revised back to 2020 to align with National Income 2024, provincial production indicators updated across 7 sector groups, real vs. current-price usage, and r / p notations.",
       btnNoticeExpand: "Expand Details",
