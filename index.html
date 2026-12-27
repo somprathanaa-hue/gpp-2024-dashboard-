@@ -437,6 +437,51 @@
       </div>
     </section>
 
+    <section class="panel chart-panel full-width-panel prov-vertical-panel">
+      <div class="panel-header prov-bar-header">
+        <div>
+          <h2 id="provBarTitle" class="panel-title">กราฟแท่งแนวตั้งเปรียบเทียบรายจังหวัด</h2>
+          <p id="provBarSubtitle" class="panel-subtitle">—</p>
+        </div>
+        <div class="prov-bar-controls">
+          <select id="selectProvBarMetric" class="prov-bar-select" aria-label="Province vertical bar metric">
+            <option value="gpp">มูลค่า GPP (ล้านบาท)</option>
+            <option value="perCapita">GPP ต่อหัว (บาท)</option>
+            <option value="yoy">YoY (%)</option>
+            <option value="population">ประชากร (พันคน)</option>
+          </select>
+          <div class="mini-switch" role="group" aria-label="Sort order">
+            <button type="button" id="btnProvBarDesc" class="mini-btn active" data-prov-dir="desc">มากไปน้อย</button>
+            <button type="button" id="btnProvBarAsc" class="mini-btn" data-prov-dir="asc">น้อยไปมาก</button>
+          </div>
+          <div class="prov-highlight-wrap">
+            <input
+              type="search"
+              id="provBarSearch"
+              class="search-input prov-bar-search"
+              list="provBarDatalist"
+              placeholder="ค้นหา/เลือกจังหวัดไฮไลต์..."
+              aria-label="Highlight province on vertical bar chart"
+            />
+            <datalist id="provBarDatalist"></datalist>
+            <button
+              type="button"
+              id="btnClearProvBarHighlight"
+              class="prov-bar-clear-btn hidden"
+              title="ล้างตัวเลือก"
+              aria-label="Clear highlighted province"
+            >✕</button>
+          </div>
+        </div>
+      </div>
+      <div id="provBarBuengKanNote" class="bk-inline-note is-inside-panel hidden"></div>
+      <div class="prov-bar-scroll">
+        <div class="chart-box prov-bar-chart-box">
+          <canvas id="provVerticalChart"></canvas>
+        </div>
+      </div>
+    </section>
+
     <section class="panel table-panel">
       <div class="panel-header table-header">
         <div>

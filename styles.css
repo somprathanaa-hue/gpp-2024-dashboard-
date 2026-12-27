@@ -1443,6 +1443,77 @@ body {
   color: var(--text-primary);
 }
 
+/* Province Vertical Bar Comparison */
+.prov-bar-header {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.prov-bar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.prov-bar-select {
+  background: var(--bg-base);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.prov-bar-select:focus {
+  outline: none;
+  border-color: var(--neon-cyan);
+}
+
+.prov-highlight-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prov-bar-search {
+  min-width: 220px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 0.8rem;
+}
+
+.prov-bar-clear-btn {
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.prov-bar-clear-btn:hover {
+  color: var(--neon-cyan);
+  border-color: var(--neon-cyan);
+}
+
+.prov-bar-scroll {
+  overflow-x: auto;
+}
+
+.prov-bar-chart-box {
+  height: 360px;
+  min-width: 780px;
+}
+
 /* Table */
 .table-tools {
   min-width: 260px;
@@ -1635,7 +1706,11 @@ body {
   }
   .table-tools,
   .chain-select-wrap,
-  .notice-title-group {
+  .notice-title-group,
+  .prov-bar-controls,
+  .prov-bar-select,
+  .prov-highlight-wrap,
+  .prov-bar-search {
     min-width: 0;
     width: 100%;
   }
@@ -1676,6 +1751,7 @@ body {
   .mini-switch,
   .table-tools,
   .chain-select-wrap,
+  .prov-bar-controls,
   #btnToggleInsights,
   .inline-warning,
   .recovery-hint,
