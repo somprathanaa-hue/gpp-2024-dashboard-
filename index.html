@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thailand GPP Analytics (1995–2024p) | NESDC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-badge brand-logo-wrap">
+          <img src="./nso-logo.png" alt="สำนักงานสถิติแห่งชาติ (National Statistical Office)" class="brand-logo" />
+        </div>
+        <div>
+          <h1 id="appTitle">ผลิตภัณฑ์ภาคและจังหวัด พ.ศ.2567 (Gross Regional and Provincial Product 2024)</h1>
+          <p id="appSubtitle" class="subtitle">
+            แหล่งข้อมูล: ผลิตภัณฑ์มวลรวมจังหวัดและภาคของประเทศไทย (พ.ศ. 2538-2567p) สำนักงานสภาพัฒนาการเศรษฐกิจและสังคมแห่งชาติ
+          </p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="action-buttons" role="group" aria-label="Export and print actions">
+          <button type="button" id="btnExportExcel" class="action-btn action-btn-excel" title="Export Excel (.xlsx)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <path d="M9 15l3 3 3-3"></path>
+              <path d="M12 12v6"></path>
+            </svg>
+            <span id="lblExportExcel">ส่งออก Excel</span>
+          </button>
+          <button type="button" id="btnPrintPdf" class="action-btn action-btn-print" title="Print / Save PDF">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span id="lblPrintPdf">พิมพ์ / บันทึก PDF</span>
+          </button>
+          <button type="button" id="btnDownloadCsv" class="action-btn action-btn-csv" title="Download CSV (UTF-8)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span id="lblDownloadCsv">ดาวน์โหลด CSV</span>
+          </button>
+        </div>
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button type="button" id="btnLangTh" class="lang-btn active" data-lang="th">TH</button>
+          <button type="button" id="btnLangEn" class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="revisionNoticeSection" class="notice-strip" aria-label="Explanatory Notes and Revisions">
+    <div class="container">
+      <div class="notice-card">
+        <div class="notice-card-head">
+          <div class="notice-title-group">
+            <div>
+              <h2 id="noticeTitle" class="notice-title">ข้อชี้แจงการจัดทำผลิตภัณฑ์ภาคและจังหวัด พ.ศ. 2567</h2>
+              <p id="noticeSummary" class="notice-summary">
+                การจัดทำผลิตภัณฑ์ภาคและจังหวัด พ.ศ. 2567 ปรับปรุงข้อมูลย้อนหลังถึงปี พ.ศ. 2563, เครื่องชี้วัดรายจังหวัด 7 กลุ่มสาขา, การวัดปริมาณการผลิต vs ราคาประจำปี และความหมายปี r / p
+              </p>
+            </div>
+          </div>
+          <button type="button" id="btnToggleNotice" class="btn-notice-toggle" aria-expanded="false" aria-controls="noticeBody">
+            ขยายรายละเอียด
+          </button>
+        </div>
+        <div id="noticeBody" class="notice-card-body hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="sticky-filter-bar" aria-label="Dashboard filters">
+    <div class="container filter-grid">
+      <div class="filter-group">
+        <span id="lblValuation" class="filter-label">ประเภทมูลค่า</span>
+        <div class="segmented-control" role="group" aria-labelledby="lblValuation">
+          <button
+            type="button"
+            id="btnModeCmp"
+            class="seg-btn active"
+            data-mode="current_market_prices"
+          >
+            ราคาประจำปี
+          </button>
+          <button
+            type="button"
+            id="btnModeCvm"
+            class="seg-btn"
+            data-mode="chain_volume_measures"
+          >
+            ปริมาณลูกโซ่ (CVMs)
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label id="lblAreaType" class="filter-label" for="selectAreaType">ระดับพื้นที่</label>
+        <select id="selectAreaType" class="filter-select">
+          <option value="all">ทั้งหมด (ประเทศ / ภาค / กลุ่ม / จังหวัด)</option>
+          <option value="whole_kingdom">ระดับประเทศ (Whole Kingdom)</option>
+          <option value="region">ระดับภาค (7 ภาค)</option>
+          <option value="cluster">กลุ่มจังหวัด / ระเบียงเศรษฐกิจ (23 กลุ่ม)</option>
+          <option value="province">รายจังหวัด (77 จังหวัด)</option>
+        </select>
+      </div>
+
+      <div class="filter-group filter-group-wide">
+        <label id="lblArea" class="filter-label" for="selectArea">เลือกพื้นที่</label>
+        <select id="selectArea" class="filter-select"></select>
+      </div>
+
+      <div class="filter-group">
+        <label id="lblYear" class="filter-label" for="selectYear">ปีข้อมูล</label>
+        <select id="selectYear" class="filter-select"></select>
+      </div>
+
+      <div class="filter-group filter-reset-wrap">
+        <span class="filter-label filter-label-spacer">&nbsp;</span>
+        <button type="button" id="btnReset" class="btn-reset">
+          รีเซ็ตตัวกรอง
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container main-content">
+    <div id="loadingBanner" class="status-banner">กำลังโหลดข้อมูล gpp_data.json ...</div>
+    <div id="errorBanner" class="status-banner error hidden"></div>
+
+    <section id="dataNotesBar" class="notes-bar">
+      <div class="note-pill" id="yearStatusNote"></div>
+      <div class="note-pill note-cvm hidden" id="cvmWarningNote"></div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Key Performance Indicators">
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span id="kpiLabelTotal" class="kpi-label">มูลค่า GPP / GDP รวม</span>
+          <span id="kpiBadgeMode" class="kpi-badge">ราคาประจำปี</span>
+        </div>
+        <div id="kpiValueTotal" class="kpi-value">—</div>
+        <div class="kpi-footer">
+          <span id="kpiYoY" class="kpi-delta">—</span>
+          <span id="kpiUnitTotal" class="kpi-sub">ล้านบาท</span>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span id="kpiLabelPerCapita" class="kpi-label">GPP ต่อหัว</span>
+          <span id="kpiBadgePerCapita" class="kpi-badge kpi-badge-note hidden"></span>
+        </div>
+        <div id="kpiValuePerCapita" class="kpi-value">—</div>
+        <div class="kpi-footer">
+          <span id="kpiPerCapitaYoY" class="kpi-delta">—</span>
+          <span id="kpiUnitPerCapita" class="kpi-sub">บาท / คน / ปี</span>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span id="kpiLabelPop" class="kpi-label">จำนวนประชากร</span>
+          <span id="kpiBadgePop" class="kpi-badge"></span>
+        </div>
+        <div id="kpiValuePop" class="kpi-value">—</div>
+        <div class="kpi-footer">
+          <span id="kpiPopNote" class="kpi-sub">—</span>
+          <span id="kpiUnitPop" class="kpi-sub">พันคน</span>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span id="kpiLabelRank" class="kpi-label">อันดับ GPP ต่อหัวระดับประเทศ (1–77)</span>
+          <span id="kpiBadgeRank" class="kpi-badge kpi-badge-cyan hidden"></span>
+        </div>
+        <div id="kpiValueRank" class="kpi-value">—</div>
+        <div class="kpi-footer kpi-footer-stack">
+          <span id="kpiRankSub" class="kpi-sub">—</span>
+          <span id="kpiRankSub2" class="kpi-sub kpi-sub-accent hidden"></span>
+        </div>
+      </article>
+    </section>
+
+    <div id="kpiBuengKanNote" class="bk-inline-note kpi-buengkan-note hidden"></div>
+
+    <section id="insightsPanel" class="panel insights-panel" aria-label="Executive Insights 2024p">
+      <div class="panel-header insights-header">
+        <div>
+          <div class="insights-title-row">
+            <h2 id="insightsTitle" class="panel-title">บทวิเคราะห์เชิงโครงสร้าง (Executive Insights พ.ศ. 2567p)</h2>
+            <span id="insightsSourceTag" class="insight-tag">คงที่ปี พ.ศ. 2567p (CVMs)</span>
+          </div>
+          <p id="insightsSubtitle" class="panel-subtitle">—</p>
+        </div>
+        <div class="insights-actions">
+          <div class="mini-switch" role="tablist" aria-label="Insights views">
+            <button type="button" id="tabInsightDrivers" class="mini-btn active" data-insight-tab="drivers" role="tab" aria-selected="true">บทวิเคราะห์ 2024p</button>
+            <button type="button" id="tabInsightCrises" class="mini-btn" data-insight-tab="crises" role="tab" aria-selected="false">4 วิกฤต & 30 ปี</button>
+            <button type="button" id="tabInsightCorridors" class="mini-btn" data-insight-tab="corridors" role="tab" aria-selected="false">6 ระเบียงเศรษฐกิจ</button>
+          </div>
+          <button type="button" id="btnToggleInsights" class="mini-btn active" aria-expanded="true">ซ่อนบทวิเคราะห์</button>
+        </div>
+      </div>
+      <div id="insightsBody" class="insights-body">
+        <div id="insightsYearLockNotice" class="bk-inline-note insights-lock-note hidden"></div>
+        <div id="insightViewDrivers" class="insight-tab-view">
+          <div id="insightsMetricsRow" class="insights-metrics-row"></div>
+          <div class="insights-cards-grid">
+            <div class="insight-card">
+              <h3 id="insightDriversTitle" class="insight-card-title">แรงขับเคลื่อนเชิงโครงสร้าง ปี 2567 (2024p)</h3>
+              <div id="insightDriversText" class="insight-card-text">—</div>
+            </div>
+            <div class="insight-card">
+              <h3 id="insightHighlightsTitle" class="insight-card-title">จุดเด่น-จุดเปราะบางรายพื้นที่ & ระยะยาว 30 ปี</h3>
+              <div id="insightHighlightsText" class="insight-card-text">—</div>
+            </div>
+          </div>
+          <div id="regionalOverviewGrid" class="regional-overview-grid hidden"></div>
+        </div>
+        <div id="insightViewCrises" class="insight-tab-view hidden"></div>
+        <div id="insightViewCorridors" class="insight-tab-view hidden"></div>
+        <p id="insightMethodFootnote" class="insight-footnote">—</p>
+      </div>
+    </section>
+
+    <section class="charts-top-grid">
+      <article class="panel chart-panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="trendTitle" class="panel-title">แนวโน้มมูลค่าย้อนหลัง 30 ปี (1995–2024p)</h2>
+            <p id="trendSubtitle" class="panel-subtitle">—</p>
+          </div>
+          <div class="legend-inline">
+            <span class="dot-legend"><i class="dot dot-final"></i><span id="legFinal">Final</span></span>
+            <span class="dot-legend"><i class="dot dot-r"></i><span id="legRevised">r (ปรับปรุง)</span></span>
+            <span class="dot-legend"><i class="dot dot-p"></i><span id="legPrelim">p (เบื้องต้น)</span></span>
+          </div>
+        </div>
+        <div id="trendBuengKanNote" class="bk-inline-note is-inside-panel hidden"></div>
+        <div class="chart-box">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </article>
+
+      <article class="panel chart-panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="sectorTitle" class="panel-title">โครงสร้างเศรษฐกิจตามสาขาการผลิต</h2>
+            <p id="sectorSubtitle" class="panel-subtitle">—</p>
+          </div>
+          <div class="chart-controls">
+            <div class="mini-switch" role="group" aria-label="Sector level">
+              <button type="button" id="btnSectorL2" class="mini-btn active" data-level="2">3 กลุ่มหลัก</button>
+              <button type="button" id="btnSectorL3" class="mini-btn" data-level="3">สาขาย่อย</button>
+            </div>
+            <div class="mini-switch" role="group" aria-label="Sector chart type">
+              <button type="button" id="btnSectorDoughnut" class="mini-btn active" data-chart="doughnut">โดนัท</button>
+              <button type="button" id="btnSectorBar" class="mini-btn" data-chart="bar">แท่ง</button>
+            </div>
+          </div>
+        </div>
+        <div id="sectorCvmInlineWarn" class="inline-warning hidden"></div>
+        <div class="chart-box">
+          <canvas id="sectorChart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <section id="recoveryMatrixPanel" class="panel recovery-panel" aria-label="Post-COVID Recovery Matrix">
+      <div class="panel-header">
+        <div>
+          <div class="insights-title-row">
+            <h2 id="recoveryTitle" class="panel-title">เมทริกซ์ฟื้นตัวหลังโควิด (2024p vs 2019) — 77 จังหวัด</h2>
+            <span id="recoveryTag" class="insight-tag">คงที่ฐาน 2024p vs 2019 (CVMs)</span>
+          </div>
+          <p id="recoverySubtitle" class="panel-subtitle">—</p>
+        </div>
+        <div class="mini-switch recovery-filters" role="group" aria-label="Recovery quadrant filter">
+          <button type="button" id="btnRecAll" class="mini-btn active" data-rec-filter="all">ทั้งหมด (77)</button>
+          <button type="button" id="btnRecBelow19" class="mini-btn" data-rec-filter="below19">ต่ำกว่า 2019 (21)</button>
+          <button type="button" id="btnRecQ1" class="mini-btn" data-rec-filter="q1">Q1: โตเหนือ 2019</button>
+          <button type="button" id="btnRecQ2" class="mini-btn" data-rec-filter="q2">Q2: เร่งฟื้นสู่ 2019</button>
+          <button type="button" id="btnRecQ3" class="mini-btn" data-rec-filter="q3">Q3: เปราะบาง</button>
+          <button type="button" id="btnRecQ4" class="mini-btn" data-rec-filter="q4">Q4: ชะลอปี 2024p</button>
+        </div>
+      </div>
+      <div id="recoveryBuengKanNote" class="bk-inline-note is-inside-panel hidden"></div>
+      <div class="recovery-grid">
+        <div class="recovery-chart-wrap">
+          <div class="chart-box chart-box-tall">
+            <canvas id="recoveryMatrixChart"></canvas>
+          </div>
+          <p id="recoveryChartHint" class="recovery-hint">—</p>
+        </div>
+        <div class="recovery-side-col">
+          <div id="recoveryQuadrantCards" class="recovery-quadrant-cards"></div>
+          <div id="recoveryBelowGroups" class="recovery-below-groups"></div>
+          <div id="recoveryProvinceList" class="recovery-province-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="deepDivePanel" class="panel deep-dive-panel" aria-label="Area & Sector Value-Chain Deep Dive">
+      <div class="panel-header">
+        <div>
+          <div class="insights-title-row">
+            <h2 id="deepDiveTitle" class="panel-title">เจาะลึกเฉพาะพื้นที่ & ห่วงโซ่การผลิต (Spatial & Value-Chain Deep Dive)</h2>
+            <span id="deepDiveSyncTag" class="insight-tag">Synced to Filters</span>
+          </div>
+          <p id="deepDiveSubtitle" class="panel-subtitle">—</p>
+        </div>
+        <div class="mini-switch" role="tablist" aria-label="Deep dive views">
+          <button type="button" id="tabDeepCorridor" class="mini-btn active" data-deep-tab="corridor" role="tab" aria-selected="true">เปรียบเทียบ EEC vs NeEC vs CWEC</button>
+          <button type="button" id="tabDeepChain" class="mini-btn" data-deep-tab="chain" role="tab" aria-selected="false">ห่วงโซ่การผลิตเฉพาะสาขา</button>
+        </div>
+      </div>
+
+      <div id="deepDiveBuengKanNote" class="bk-inline-note is-inside-panel hidden"></div>
+
+      <div id="deepViewCorridor" class="deep-view">
+        <div class="deep-toolbar">
+          <div class="mini-switch deep-preset-switch" role="group" aria-label="Corridor comparison presets">
+            <button type="button" id="btnCorEecNeecCwec" class="mini-btn active" data-cor-preset="eec_neec_cwec">EEC vs NeEC vs CWEC</button>
+            <button type="button" id="btnCorEec" class="mini-btn" data-cor-preset="eec">EEC (3 จ.)</button>
+            <button type="button" id="btnCorNeec" class="mini-btn" data-cor-preset="neec">NeEC (4 จ.)</button>
+            <button type="button" id="btnCorCwec" class="mini-btn" data-cor-preset="cwec">CWEC (4 จ.)</button>
+            <button type="button" id="btnCorSecNec" class="mini-btn" data-cor-preset="sec_nec">SEC vs NEC (8 จ.)</button>
+            <button type="button" id="btnCorScope" class="mini-btn" data-cor-preset="scope">ตามพื้นที่ที่เลือก</button>
+          </div>
+          <div class="mini-switch" role="group" aria-label="Corridor metric">
+            <button type="button" id="btnCorMetricGpp" class="mini-btn active" data-cor-metric="gpp">มูลค่า GPP</button>
+            <button type="button" id="btnCorMetricPc" class="mini-btn" data-cor-metric="pc">GPP ต่อหัว</button>
+            <button type="button" id="btnCorMetricVs19" class="mini-btn" data-cor-metric="vs19">ฟื้นตัว vs 2019</button>
+            <button type="button" id="btnCorMetricCagr" class="mini-btn" data-cor-metric="cagr">CAGR (1995–2024p)</button>
+          </div>
+        </div>
+        <div id="corridorScopeNotice" class="inline-warning inline-info hidden"></div>
+        <div class="deep-corridor-grid">
+          <div class="chart-box chart-box-tall">
+            <canvas id="corridorBenchmarkChart"></canvas>
+          </div>
+          <div class="table-scroll deep-table-scroll">
+            <table class="data-table deep-table">
+              <thead>
+                <tr>
+                  <th id="thDeepProv">จังหวัด</th>
+                  <th id="thDeepGroup">กลุ่ม/ระเบียง</th>
+                  <th id="thDeepGpp" class="num-col">GPP (ลบ.)</th>
+                  <th id="thDeepPc" class="num-col">ต่อหัว (บาท)</th>
+                  <th id="thDeepVs19" class="num-col">vs 2019</th>
+                  <th id="thDeepCagr" class="num-col">CAGR (1995–2024p)</th>
+                  <th id="thDeepTopSector">สาขาหลักอันดับ 1</th>
+                </tr>
+              </thead>
+              <tbody id="corridorBenchmarkBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="deepViewChain" class="deep-view hidden">
+        <div id="chainStagesGrid" class="chain-stages-grid"></div>
+        <div class="deep-chain-bottom">
+          <div class="chain-chart-card">
+            <div class="chain-controls-row">
+              <div>
+                <h3 id="chainSectorTitle" class="insight-card-title">แนวโน้ม 30 ปีเฉพาะสาขา</h3>
+                <p id="chainSectorSub" class="panel-subtitle">—</p>
+              </div>
+              <div class="chain-select-wrap">
+                <label id="lblChainSector" class="filter-label" for="selectChainSector">เลือกสาขาการผลิต</label>
+                <select id="selectChainSector" class="filter-select"></select>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="chainSectorChart"></canvas>
+            </div>
+          </div>
+          <div class="chain-leaders-card">
+            <h3 id="chainLeadersTitle" class="insight-card-title">จังหวัดผู้นำในสาขานี้</h3>
+            <p id="chainLeadersSub" class="panel-subtitle">—</p>
+            <div id="chainLeadersList" class="recovery-province-list chain-leaders-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel chart-panel full-width-panel">
+      <div class="panel-header">
+        <div>
+          <h2 id="compareSectionTitle" class="panel-title">เปรียบเทียบจังหวัดที่มีมูลค่าสูงสุด – ต่ำสุด (Top 10 / Bottom 10)</h2>
+        </div>
+        <div class="mini-switch" role="group" aria-label="Comparison scope">
+          <button type="button" id="btnCompareTop10" class="mini-btn active" data-scope="top10">Top 10 ประเทศ</button>
+          <button type="button" id="btnComparePerCapita" class="mini-btn" data-scope="percapita">Top 10 ต่อหัว</button>
+          <button type="button" id="btnCompareScope" class="mini-btn" data-scope="region">จังหวัดในภาค/กลุ่ม</button>
+        </div>
+      </div>
+      <div id="compareBuengKanNote" class="bk-inline-note is-inside-panel hidden"></div>
+      <div id="compareChartsGrid" class="compare-charts-grid">
+        <div id="compareTopCol" class="compare-chart-col">
+          <div class="compare-col-head">
+            <h3 id="compareTitle" class="compare-col-title">เปรียบเทียบมูลค่า GPP รายจังหวัด</h3>
+            <p id="compareSubtitle" class="panel-subtitle">—</p>
+          </div>
+          <div class="chart-box chart-box-tall">
+            <canvas id="compareChart"></canvas>
+          </div>
+        </div>
+        <div id="compareBottomCol" class="compare-chart-col">
+          <div class="compare-col-head">
+            <h3 id="compareBottomTitle" class="compare-col-title">—</h3>
+            <p id="compareBottomSubtitle" class="panel-subtitle">—</p>
+          </div>
+          <div class="chart-box chart-box-tall">
+            <canvas id="compareBottomChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="panel-header table-header">
+        <div>
+          <h2 id="tableTitle" class="panel-title">ตารางข้อมูลสรุปรายจังหวัด</h2>
+          <p id="tableSubtitle" class="panel-subtitle">—</p>
+        </div>
+        <div class="table-tools">
+          <input
+            type="search"
+            id="tableSearch"
+            class="search-input"
+            placeholder="ค้นหาจังหวัด หรือ ภาค..."
+            aria-label="Search provinces"
+          />
+        </div>
+      </div>
+      <div id="tableBuengKanNote" class="bk-inline-note is-inside-panel hidden"></div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th data-sort="code" class="sortable">รหัส <span class="sort-ind"></span></th>
+              <th data-sort="name" class="sortable">จังหวัด <span class="sort-ind"></span></th>
+              <th data-sort="region" class="sortable">ภูมิภาค <span class="sort-ind"></span></th>
+              <th data-sort="gpp" class="sortable num-col active-sort">มูลค่า GPP (ล้านบาท) <span class="sort-ind">▼</span></th>
+              <th data-sort="yoy" class="sortable num-col">YoY (%) <span class="sort-ind"></span></th>
+              <th data-sort="perCapita" class="sortable num-col">GPP ต่อหัว (บาท) <span class="sort-ind"></span></th>
+              <th data-sort="natPerCapRank" class="sortable num-col">อันดับต่อหัวประเทศ (1–77) <span class="sort-ind"></span></th>
+              <th data-sort="population" class="sortable num-col">ประชากร (พันคน) <span class="sort-ind"></span></th>
+              <th data-sort="rank2024" class="sortable num-col">อันดับ GPP ในภาค (พ.ศ. 2567p) <span class="sort-ind"></span></th>
+            </tr>
+          </thead>
+          <tbody id="provinceTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer container">
+    <p id="footerSource" class="footer-source">แหล่งข้อมูล: สำนักงานสภาพัฒนาการเศรษฐกิจและสังคมแห่งชาติ (สศช. / NESDC) — Edition 2024p</p>
+    <div class="footer-credits">
+      <p id="footerLine1" class="footer-line">
+        <strong>หน่วยงานที่จัดทำ:</strong> สำนักงานสถิติจังหวัดกาฬสินธุ์ สำนักงานสถิติแห่งชาติ กระทรวงดิจิทัลเพื่อเศรษฐกิจและสังคม โทร. 0 4381 1747, Website: <a href="https://kalasin.nso.go.th" target="_blank" rel="noopener noreferrer">https://kalasin.nso.go.th</a>, Email: <a href="mailto:saraban_kalasin@nso.mail.go.th">saraban_kalasin@nso.mail.go.th</a>
+      </p>
+      <p id="footerLine2" class="footer-line">
+        <strong>ที่อยู่:</strong> สำนักงานสถิติจังหวัดกาฬสินธุ์ ศาลากลางจังหวัดกาฬสินธุ์ ชั้น 3 ศูนย์ราชการจังหวัด ถ.เลี่ยงเมือง-หัวคู ต.กาฬสินธุ์ อ.เมืองกาฬสินธุ์ จ.กาฬสินธุ์ 46000
+      </p>
+    </div>
+  </footer>
+  <!-- Khun Phet AI Chat Widget -->
+  <script src="https://khun-phet-chat.srv2239606.hstgr.cloud/widget.js"></script>
+</body>
+</html>
