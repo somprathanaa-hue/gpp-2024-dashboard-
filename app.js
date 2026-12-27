@@ -3153,23 +3153,20 @@
       tbody.appendChild(tr);
     });
 
-    const CORRIDOR_BAR_TOKENS = {
-      EEC:  { bg: "rgba(0, 229, 255, 0.85)",   border: "#00e5ff", hover: "#5cf0ff" },
-      CWEC: { bg: "rgba(255, 230, 0, 0.85)",   border: "#ffe600", hover: "#ffef5c" },
-      NeEC: { bg: "rgba(57, 255, 20, 0.85)",   border: "#39ff14", hover: "#69ff47" },
-      SEC:  { bg: "rgba(199, 206, 234, 0.85)", border: "#c7ceea", hover: "#dce1f5" },
-      NEC:  { bg: "rgba(199, 206, 234, 0.85)", border: "#c7ceea", hover: "#dce1f5" }
+    const corBarColors = {
+      EEC: "#00e5ff",
+      CWEC: "#facc15",
+      NeEC: "#22c55e",
+      SEC: "#c7ceea",
+      NEC: "#c7ceea"
     };
-    const DEFAULT_CORRIDOR_TOKEN = { bg: "rgba(0, 229, 255, 0.85)", border: "#00e5ff", hover: "#5cf0ff" };
-    const corTokens = enriched.map((r) => CORRIDOR_BAR_TOKENS[r.badge] || DEFAULT_CORRIDOR_TOKEN);
-    const corBgColors = corTokens.map((tk) => tk.bg);
-    const corBorderColors = enriched.map((r, idx) =>
-      activeScopedCodes.has(r.prov.code) ? "#ffffff" : corTokens[idx].border
+    const corBgColors = enriched.map((r) => corBarColors[r.badge] || "#00e5ff");
+    const corBorderColors = enriched.map((r) =>
+      activeScopedCodes.has(r.prov.code) ? "#ffffff" : (corBarColors[r.badge] || "#00e5ff")
     );
     const corBorderWidths = enriched.map((r) =>
       activeScopedCodes.has(r.prov.code) ? 2 : 1
     );
-    const corHoverColors = corTokens.map((tk) => tk.hover);
     if (state.charts.corridor) state.charts.corridor.destroy();
     const ctx = document.getElementById("corridorBenchmarkChart").getContext("2d");
 
@@ -3183,7 +3180,7 @@
             backgroundColor: corBgColors,
             borderColor: corBorderColors,
             borderWidth: corBorderWidths,
-            hoverBackgroundColor: corHoverColors,
+            hoverBackgroundColor: corBgColors,
             hoverBorderColor: corBorderColors,
             hoverBorderWidth: corBorderWidths,
             borderRadius: 5
