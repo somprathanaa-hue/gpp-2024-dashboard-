@@ -3153,20 +3153,23 @@
       tbody.appendChild(tr);
     });
 
-    const corBgColors = enriched.map((r, idx) => {
-      if (activeScopedCodes.has(r.prov.code)) {
-        return "rgba(57, 255, 20, 0.95)";
-      }
-      const ratio = enriched.length > 1 ? idx / (enriched.length - 1) : 0;
-      const alpha = (0.95 - ratio * 0.52).toFixed(2);
-      return `rgba(0, 229, 255, ${alpha})`;
-    });
-    const corBorderColors = enriched.map((r) =>
-      activeScopedCodes.has(r.prov.code) ? "#39ff14" : "#00e5ff"
+    const CORRIDOR_BAR_TOKENS = {
+      EEC:  { bg: "rgba(0, 229, 255, 0.85)",   border: "#00e5ff", hover: "#5cf0ff" },
+      CWEC: { bg: "rgba(255, 230, 0, 0.85)",   border: "#ffe600", hover: "#ffef5c" },
+      NeEC: { bg: "rgba(57, 255, 20, 0.85)",   border: "#39ff14", hover: "#69ff47" },
+      SEC:  { bg: "rgba(199, 206, 234, 0.85)", border: "#c7ceea", hover: "#dce1f5" },
+      NEC:  { bg: "rgba(199, 206, 234, 0.85)", border: "#c7ceea", hover: "#dce1f5" }
+    };
+    const DEFAULT_CORRIDOR_TOKEN = { bg: "rgba(0, 229, 255, 0.85)", border: "#00e5ff", hover: "#5cf0ff" };
+    const corTokens = enriched.map((r) => CORRIDOR_BAR_TOKENS[r.badge] || DEFAULT_CORRIDOR_TOKEN);
+    const corBgColors = corTokens.map((tk) => tk.bg);
+    const corBorderColors = enriched.map((r, idx) =>
+      activeScopedCodes.has(r.prov.code) ? "#ffffff" : corTokens[idx].border
     );
-    const corHoverColors = enriched.map((r) =>
-      activeScopedCodes.has(r.prov.code) ? "#69ff47" : "#5cf0ff"
+    const corBorderWidths = enriched.map((r) =>
+      activeScopedCodes.has(r.prov.code) ? 2 : 1
     );
+    const corHoverColors = corTokens.map((tk) => tk.hover);
     if (state.charts.corridor) state.charts.corridor.destroy();
     const ctx = document.getElementById("corridorBenchmarkChart").getContext("2d");
 
@@ -3179,10 +3182,10 @@
             data: enriched.map((r) => r.metricVal),
             backgroundColor: corBgColors,
             borderColor: corBorderColors,
-            borderWidth: 1,
+            borderWidth: corBorderWidths,
             hoverBackgroundColor: corHoverColors,
             hoverBorderColor: corBorderColors,
-            hoverBorderWidth: 1,
+            hoverBorderWidth: corBorderWidths,
             borderRadius: 5
           }
         ]
