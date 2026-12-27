@@ -684,11 +684,16 @@
     searchQuery: "",
     sortKey: "gpp",
     sortDir: "desc",
+    provBarMetric: "gpp",
+    provBarDir: "desc",
+    provBarHighlightQuery: "",
+    provBarHighlightCode: null,
     charts: {
       trend: null,
       sector: null,
       compare: null,
       compareBottom: null,
+      provBar: null,
       recovery: null,
       corridor: null,
       chainSector: null
@@ -732,6 +737,8 @@
       "compareSectionTitle", "compareChartsGrid", "compareTopCol", "compareBottomCol",
       "compareTitle", "compareSubtitle", "compareBottomTitle", "compareBottomSubtitle",
       "btnCompareTop10", "btnComparePerCapita", "btnCompareScope",
+      "provBarTitle", "provBarSubtitle", "selectProvBarMetric", "btnProvBarDesc", "btnProvBarAsc",
+      "provBarSearch", "provBarDatalist", "btnClearProvBarHighlight", "provBarBuengKanNote",
       "tableTitle", "tableSubtitle", "tableSearch", "provinceTableBody", "footerSource", "footerLine1", "footerLine2"
     ].forEach((id) => {
       el[id] = document.getElementById(id);
@@ -1079,6 +1086,7 @@
     el.lblChainSector.textContent = dict.lblChainSector;
     el.chainLeadersTitle.textContent = dict.chainLeadersTitle;
     populateChainSectorOptions();
+    updateProvBarControlsText();
     el.tableTitle.textContent = dict.tableTitle;
     el.tableSearch.placeholder = dict.searchPlaceholder;
     el.footerSource.textContent = dict.footerSource;
@@ -2610,7 +2618,10 @@
   }
 
   function getFilteredTableRows() {
-    const scoped = getScopedProvinces();
+    const { areaType } = parseAreaCompositeKey(state.areaKey);
+    const scoped = areaType === "province"
+      ? { scopeLabel: t().allThailand, list: Object.values(state.data.provinces) }
+      : getScopedProvinces();
     const yearInt = Number(state.year);
     const prevKey = yearInt > 1995 ? String(yearInt - 1) : null;
     const q = state.searchQuery.trim().toLowerCase();
@@ -2720,6 +2731,13 @@
         <td class="num-col">${regRankBadge}</td>
       `;
       tr.addEventListener("click", () => {
+        const provObj = state.data.provinces[r.code];
+        const shortName = state.lang === "th"
+          ? (PROVINCE_TH[r.code] || (provObj ? provObj.name : r.name))
+          : (provObj ? provObj.name : r.name);
+        state.provBarHighlightCode = r.code;
+        state.provBarHighlightQuery = "";
+        if (el.provBarSearch) el.provBarSearch.value = `${shortName} (${r.code})`;
         state.areaKey = `province:${r.code}`;
         if (state.areaTypeFilter !== "all" && state.areaTypeFilter !== "province") {
           state.areaTypeFilter = "all";
@@ -2730,6 +2748,270 @@
         updateDashboard();
       });
       tbody.appendChild(tr);
+    });
+  }
+
+  function getProvBarMetricMeta() {
+    const isTh = state.lang === "th";
+    const isCvm = state.mode === "chain_volume_measures";
+    return {
+      gpp: {
+        label: isTh ? "มูลค่า GPP (ล้านบาท)" : "GPP Value (Million Baht)",
+        unit: t().unitMillionBaht,
+        digits: 0,
+        modeLabel: isCvm ? t().modeCvm : t().modeCmp
+      },
+      perCapita: {
+        label: isTh ? "GPP ต่อหัว (บาท)" : "GPP Per Capita (Baht)",
+        unit: t().unitBahtPerCap,
+        digits: 0,
+        modeLabel: t().modeCmp
+      },
+      yoy: {
+        label: "YoY (%)",
+        unit: "%",
+        digits: 1,
+        modeLabel: isCvm ? t().modeCvm : t().modeCmp
+      },
+      population: {
+        label: isTh ? "ประชากร (พันคน)" : "Population (Thousands)",
+        unit: isTh ? "พันคน" : "Thousand persons",
+        digits: 0,
+        modeLabel: isTh ? "ประชากร" : "Population"
+      }
+    };
+  }
+
+  function updateProvBarControlsText() {
+    const isTh = state.lang === "th";
+    const meta = getProvBarMetricMeta();
+    if (el.provBarTitle) {
+      el.provBarTitle.textContent = isTh
+        ? "กราฟแท่งแนวตั้งเปรียบเทียบรายจังหวัด"
+        : "Provincial Vertical Bar Comparison";
+    }
+    if (el.selectProvBarMetric) {
+      Array.from(el.selectProvBarMetric.options).forEach((opt) => {
+        if (meta[opt.value]) opt.textContent = meta[opt.value].label;
+      });
+      el.selectProvBarMetric.value = state.provBarMetric;
+    }
+    if (el.btnProvBarDesc) {
+      el.btnProvBarDesc.textContent = isTh ? "มากไปน้อย" : "High → Low";
+      el.btnProvBarDesc.classList.toggle("active", state.provBarDir === "desc");
+    }
+    if (el.btnProvBarAsc) {
+      el.btnProvBarAsc.textContent = isTh ? "น้อยไปมาก" : "Low → High";
+      el.btnProvBarAsc.classList.toggle("active", state.provBarDir === "asc");
+    }
+    if (el.provBarSearch) {
+      el.provBarSearch.placeholder = isTh
+        ? "ค้นหา/เลือกจังหวัดไฮไลต์..."
+        : "Search/select province to highlight...";
+      el.provBarSearch.setAttribute(
+        "aria-label",
+        isTh ? "ค้นหาหรือเลือกจังหวัดเพื่อไฮไลต์บนกราฟ" : "Search or select province to highlight"
+      );
+    }
+    if (el.btnClearProvBarHighlight) {
+      el.btnClearProvBarHighlight.title = isTh ? "ล้างการไฮไลต์" : "Clear highlight";
+      el.btnClearProvBarHighlight.setAttribute("aria-label", isTh ? "ล้างการไฮไลต์" : "Clear highlight");
+    }
+  }
+
+  function renderProvVerticalBarChart() {
+    const canvas = document.getElementById("provVerticalChart");
+    if (!canvas) return;
+    updateProvBarControlsText();
+
+    const isTh = state.lang === "th";
+    const { scoped, rows } = getFilteredTableRows();
+    const metric = state.provBarMetric;
+    const dir = state.provBarDir === "asc" ? 1 : -1;
+    const meta = getProvBarMetricMeta()[metric];
+
+    const extractVal = (r) => {
+      if (metric === "perCapita") return r.perCapitaRaw;
+      if (metric === "yoy") return r.yoyPct;
+      if (metric === "population") return r.populationRaw;
+      return r.gppRaw;
+    };
+
+    const chartRows = rows
+      .map((r) => ({
+        code: r.code,
+        name: r.name,
+        shortName: isTh ? (PROVINCE_TH[r.code] || r.name) : r.name,
+        region: r.region,
+        searchText: r.searchText,
+        val: extractVal(r)
+      }))
+      .filter((item) => item.val !== null && item.val !== undefined && Number.isFinite(item.val));
+
+    // Compute value rank (1 = highest) across displayed provinces
+    const rankOrder = [...chartRows].sort((a, b) => b.val - a.val);
+    const rankMap = new Map();
+    rankOrder.forEach((item, idx) => rankMap.set(item.code, idx + 1));
+
+    chartRows.sort((a, b) => (a.val - b.val) * dir);
+
+    if (el.provBarDatalist) {
+      el.provBarDatalist.innerHTML = "";
+      chartRows.forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = `${item.shortName} (${item.code})`;
+        el.provBarDatalist.appendChild(opt);
+      });
+    }
+
+    const qRaw = state.provBarHighlightQuery.trim().toLowerCase();
+    let activeHighlightCode = state.provBarHighlightCode;
+    if (qRaw) {
+      const codeMatch = qRaw.match(/\((\d{4})\)\s*$/);
+      if (codeMatch) {
+        activeHighlightCode = codeMatch[1];
+      }
+    } else if (activeHighlightCode && el.provBarSearch) {
+      const hlProv = state.data.provinces[activeHighlightCode];
+      if (hlProv) {
+        const hlShort = isTh ? (PROVINCE_TH[activeHighlightCode] || hlProv.name) : hlProv.name;
+        el.provBarSearch.value = `${hlShort} (${activeHighlightCode})`;
+      }
+    }
+    const isHighlighted = (item) => {
+      if (activeHighlightCode && item.code === activeHighlightCode) return true;
+      if (qRaw) {
+        return (
+          item.code.toLowerCase().includes(qRaw) ||
+          item.name.toLowerCase().includes(qRaw) ||
+          item.shortName.toLowerCase().includes(qRaw) ||
+          `${item.shortName} (${item.code})`.toLowerCase() === qRaw
+        );
+      }
+      return false;
+    };
+
+    const highlightedItems = chartRows.filter(isHighlighted);
+    if (el.btnClearProvBarHighlight) {
+      el.btnClearProvBarHighlight.classList.toggle("hidden", !(qRaw || state.provBarHighlightCode));
+    }
+
+    const yrLabel = formatYearDisplay(state.year);
+    if (el.provBarSubtitle) {
+      const highlightHint = highlightedItems.length === 1
+        ? (isTh ? ` · ไฮไลต์: ${highlightedItems[0].shortName}` : ` · Highlighted: ${highlightedItems[0].shortName}`)
+        : highlightedItems.length > 1
+        ? (isTh ? ` · ไฮไลต์ ${highlightedItems.length} จังหวัด` : ` · Highlighted ${highlightedItems.length} provinces`)
+        : "";
+      el.provBarSubtitle.textContent = isTh
+        ? `${scoped.scopeLabel} (${chartRows.length} จังหวัด) — ${meta.label} · ${yrLabel} (${meta.modeLabel})${highlightHint}`
+        : `${scoped.scopeLabel} (${chartRows.length} provinces) — ${meta.label} · ${yrLabel} (${meta.modeLabel})${highlightHint}`;
+    }
+
+    const hasBk = chartRows.some((item) => item.code === "0120");
+    setBkInlineNote(
+      el.provBarBuengKanNote,
+      hasBk,
+      isBuengKanSelected() && chartRows.length === 1 ? t().noteBuengKanSpecial : t().noteBuengKanScope
+    );
+
+    const bgColors = chartRows.map((item) =>
+      isHighlighted(item) ? "#00e5ff" : "rgba(0, 229, 255, 0.22)"
+    );
+    const borderColors = chartRows.map((item) =>
+      isHighlighted(item) ? "#ffffff" : "rgba(0, 229, 255, 0.45)"
+    );
+    const borderWidths = chartRows.map((item) => (isHighlighted(item) ? 1.5 : 1));
+    const hoverColors = chartRows.map((item) =>
+      isHighlighted(item) ? "#5cf0ff" : "rgba(0, 229, 255, 0.55)"
+    );
+
+    if (state.charts.provBar) state.charts.provBar.destroy();
+    const ctx = canvas.getContext("2d");
+    const totalShown = chartRows.length;
+
+    state.charts.provBar = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: chartRows.map((item) => item.shortName),
+        datasets: [
+          {
+            data: chartRows.map((item) => item.val),
+            backgroundColor: bgColors,
+            borderColor: borderColors,
+            borderWidth: borderWidths,
+            hoverBackgroundColor: hoverColors,
+            hoverBorderColor: "#00e5ff",
+            hoverBorderWidth: 1.5,
+            borderRadius: 3
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (_evt, elements) => {
+          if (elements.length > 0) {
+            const chosen = chartRows[elements[0].index];
+            if (state.provBarHighlightCode === chosen.code) {
+              state.provBarHighlightCode = null;
+              state.provBarHighlightQuery = "";
+              if (el.provBarSearch) el.provBarSearch.value = "";
+            } else {
+              state.provBarHighlightCode = chosen.code;
+              state.provBarHighlightQuery = "";
+              if (el.provBarSearch) el.provBarSearch.value = `${chosen.shortName} (${chosen.code})`;
+            }
+            renderProvVerticalBarChart();
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#0b1120",
+            borderColor: "#00e5ff",
+            borderWidth: 1,
+            callbacks: {
+              title: (items) => {
+                if (!items.length) return "";
+                const item = chartRows[items[0].dataIndex];
+                return `${item.name} [${item.code}]`;
+              },
+              label: (ctxItem) => {
+                const item = chartRows[ctxItem.dataIndex];
+                const rank = rankMap.get(item.code);
+                const valTxt = metric === "yoy"
+                  ? formatSignedPct(item.val, 1)
+                  : `${formatNum(item.val, meta.digits)} ${meta.unit}`;
+                const rankTxt = isTh ? `อันดับ #${rank}/${totalShown}` : `Rank #${rank}/${totalShown}`;
+                return `${meta.label}: ${valTxt} (${rankTxt})`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: {
+              color: (ctxTick) => {
+                const item = chartRows[ctxTick.index];
+                return item && isHighlighted(item) ? "#00e5ff" : "#94a3b8";
+              },
+              font: { size: totalShown > 45 ? 9 : 11 },
+              autoSkip: false,
+              maxRotation: 65,
+              minRotation: 40
+            },
+            grid: { display: false }
+          },
+          y: {
+            ticks: {
+              color: "#94a3b8",
+              callback: (v) => (metric === "yoy" ? `${v}%` : formatNum(v, 0))
+            },
+            grid: { color: "rgba(37, 51, 80, 0.45)" }
+          }
+        }
+      }
     });
   }
 
@@ -3618,6 +3900,7 @@
     renderRecoveryMatrix();
     renderDeepDivePanel();
     renderCompareChart();
+    renderProvVerticalBarChart();
     renderTable();
   }
 
@@ -3647,15 +3930,32 @@
       });
     });
 
+    const syncProvBarHighlightFromAreaKey = () => {
+      const { areaType: nextType, key: nextKey } = parseAreaCompositeKey(state.areaKey);
+      if (nextType === "province" && state.data.provinces[nextKey]) {
+        const provObj = state.data.provinces[nextKey];
+        const shortName = state.lang === "th" ? (PROVINCE_TH[nextKey] || provObj.name) : provObj.name;
+        state.provBarHighlightCode = nextKey;
+        state.provBarHighlightQuery = "";
+        if (el.provBarSearch) el.provBarSearch.value = `${shortName} (${nextKey})`;
+      } else {
+        state.provBarHighlightCode = null;
+        state.provBarHighlightQuery = "";
+        if (el.provBarSearch) el.provBarSearch.value = "";
+      }
+    };
+
     el.selectAreaType.addEventListener("change", () => {
       state.areaTypeFilter = el.selectAreaType.value;
       populateAreaOptions();
       state.areaKey = el.selectArea.value;
+      syncProvBarHighlightFromAreaKey();
       updateDashboard();
     });
 
     el.selectArea.addEventListener("change", () => {
       state.areaKey = el.selectArea.value;
+      syncProvBarHighlightFromAreaKey();
       updateDashboard();
     });
 
@@ -3681,8 +3981,13 @@
       state.searchQuery = "";
       state.sortKey = "gpp";
       state.sortDir = "desc";
+      state.provBarMetric = "gpp";
+      state.provBarDir = "desc";
+      state.provBarHighlightQuery = "";
+      state.provBarHighlightCode = null;
       el.selectAreaType.value = "all";
       el.tableSearch.value = "";
+      if (el.provBarSearch) el.provBarSearch.value = "";
       applyTranslations();
       updateDashboard();
     });
@@ -3771,8 +4076,48 @@
       });
     });
 
+    if (el.selectProvBarMetric) {
+      el.selectProvBarMetric.addEventListener("change", () => {
+        state.provBarMetric = el.selectProvBarMetric.value;
+        state.sortKey = state.provBarMetric;
+        state.sortDir = state.provBarDir;
+        applyTranslations();
+        renderProvVerticalBarChart();
+        renderTable();
+      });
+    }
+
+    [el.btnProvBarDesc, el.btnProvBarAsc].filter(Boolean).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.provBarDir = btn.dataset.provDir;
+        state.sortKey = state.provBarMetric;
+        state.sortDir = state.provBarDir;
+        applyTranslations();
+        renderProvVerticalBarChart();
+        renderTable();
+      });
+    });
+
+    if (el.provBarSearch) {
+      el.provBarSearch.addEventListener("input", () => {
+        state.provBarHighlightQuery = el.provBarSearch.value;
+        state.provBarHighlightCode = null;
+        renderProvVerticalBarChart();
+      });
+    }
+
+    if (el.btnClearProvBarHighlight) {
+      el.btnClearProvBarHighlight.addEventListener("click", () => {
+        state.provBarHighlightQuery = "";
+        state.provBarHighlightCode = null;
+        if (el.provBarSearch) el.provBarSearch.value = "";
+        renderProvVerticalBarChart();
+      });
+    }
+
     el.tableSearch.addEventListener("input", () => {
       state.searchQuery = el.tableSearch.value;
+      renderProvVerticalBarChart();
       renderTable();
     });
 
@@ -3788,7 +4133,12 @@
               ? "asc"
               : "desc";
         }
+        if (["gpp", "perCapita", "yoy", "population"].includes(key)) {
+          state.provBarMetric = key;
+          state.provBarDir = state.sortDir;
+        }
         applyTranslations();
+        renderProvVerticalBarChart();
         renderTable();
       });
     });
