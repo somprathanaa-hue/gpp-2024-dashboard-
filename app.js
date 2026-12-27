@@ -3219,6 +3219,9 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: {
+          padding: { top: 8, right: 12, bottom: 4, left: 4 }
+        },
         onClick: (_evt, elements) => {
           if (elements.length > 0) {
             const chosen = filtered[elements[0].index];
@@ -3264,6 +3267,12 @@
         }
       },
       plugins: [quadrantLinesPlugin]
+    });
+
+    requestAnimationFrame(() => {
+      if (state.charts.recovery) {
+        state.charts.recovery.resize();
+      }
     });
   }
 
